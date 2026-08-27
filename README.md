@@ -9,7 +9,9 @@ Bilingual (English / العربية) KPI dashboard implementing the official Maj
 | Sales Leader | 110 | Sales |
 | TeleSales Leader | 75 | TeleSales |
 
-Data lives in a **Supabase cloud database** and is **protected by login** (Supabase Auth) — the data is locked down, so the public anon key cannot read or write it. Runs directly in the browser, and can be deployed free on GitHub Pages.
+Data lives in a **Supabase cloud database**, so daily entries are permanent and available for long-term analysis from any PC. Runs directly in the browser, and can be deployed free on GitHub Pages.
+
+> **Note on access:** this setup uses open (anon) access — anyone with the public URL and the anon key can read/write data. Fine for an internal/low-sensitivity tool or demo. See the Security note below before publishing to a public URL.
 
 ---
 
@@ -18,7 +20,7 @@ Data lives in a **Supabase cloud database** and is **protected by login** (Supab
 | File | Purpose |
 |---|---|
 | `index.html` | The full web dashboard (open in any browser / host on Pages) |
-| `supabase_setup_full.sql` | **Use this** — creates tables + **locked RLS** (authenticated users only) |
+| `supabase_setup_full.sql` | **Use this** — creates tables with open (anon) RLS access |
 | `supabase_setup.sql` | Old Sales-only reference schema (superseded) |
 | `Webapp_Usage_Guide.docx` | Arabic usage guide for the web app |
 | `KPI_Scorecard.xlsx` / `tools/gen_excel.py` | Legacy Excel reference (optional) |
@@ -31,18 +33,12 @@ Data lives in a **Supabase cloud database** and is **protected by login** (Supab
 1. Go to [supabase.com](https://supabase.com) → **Sign up** (free).
 2. **New project** → name `majaara-kpi`, set a password, choose a region → **Create**. Wait ~2 min.
 
-### 2. Create the tables (locked down)
+### 2. Create the tables
 1. Left sidebar → **SQL Editor** → **New query**.
 2. Open `supabase_setup_full.sql`, copy **all**, paste, **Run**. Should show "Success".
-3. This creates `employees` + `entries` **with Row Level Security enabled for authenticated users only** — there are **no anon policies**, so the public anon key cannot access any data.
+3. This creates `employees` + `entries` with open (anon) RLS access.
 
-### 3. Enable Auth + create user accounts
-1. Left sidebar → **Authentication** → **Providers** → make sure **Email** is enabled.
-2. **Authentication** → **Users** → **Add user** to create each login (email + password).
-   - Create one account for yourself (admin) and one for each team member.
-3. **Important security setting:** Authentication → **Providers** → turn **OFF** "Allow new users to sign up" so only you can create accounts (otherwise anyone can self-register).
-
-### 4. Get your credentials
+### 3. Get your credentials
 1. **Project Settings** (gear) → **API**.
 2. Copy **Project URL** (`https://abcd1234.supabase.co`).
 3. Copy the **anon public** key (`eyJ...`). Do **not** use `service_role`.
@@ -64,12 +60,12 @@ Data lives in a **Supabase cloud database** and is **protected by login** (Supab
 2. On GitHub: repo → **Settings** → **Pages** → Source: **Deploy from a branch** → branch `main`, folder `/ (root)` → **Save**.
 3. Wait ~1 minute, then open `https://<you>.github.io/majaara-kpi/`.
 
-> Free GitHub Pages sites are **public** — anyone can see the app shell, but they **cannot see your KPI data** because the Supabase RLS only allows logged-in users. This is why the login step matters.
+> Free GitHub Pages sites are **public** — anyone who finds the URL and has the anon key could read/edit the data. For a low-sensitivity internal tool this is acceptable. If that's a concern, switch the RLS policies in `supabase_setup_full.sql` to `authenticated` and add login instead (see the Security note at the bottom).
 
 ### First launch in the browser
 1. Open the site (or double-click `index.html` locally).
 2. **Connect Database** dialog → paste **Project URL** + **anon key** → **Test** → **Save**.
-3. The **login screen** appears → sign in with the user account you created in Supabase.
+3. The dashboard loads directly.
 
 ---
 
@@ -114,3 +110,20 @@ Tiers implemented verbatim from the PDF:
 - **TeleSales Leader (75 pts):** team goal (30), member development (20), time management (10), management tools (5), initiatives (10).
 
 Rating bands differ per department/role (`ratingFor` in `index.html`); ambiguous-source interpretations are documented inline in the scoring engines.
+
+---
+
+## Security note
+
+This version uses **open anon access** — the app reads/writes Supabase directly with the public anon key and there is **no login**. That is the simplest option and works fine when:
+
+- The data is **low sensitivity** (or a demo), and
+- You trust that only team members will find/open the URL and key.
+
+If you need to restrict who can see the data, switch the RLS policies in `supabase_setup_full.sql` from `to anon` to `to authenticated`, then:
+
+1. Enable Supabase Auth (Authentication → Providers → Email on; turn off self sign-up).
+2. Create user accounts in Authentication → Users.
+3. Add a login (email/password) form to the app (the app was originally built with this; ask to re-enable it).
+
+Do **not** use the `service_role` key in the app — it bypasses all RLS.

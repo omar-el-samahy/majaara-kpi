@@ -511,47 +511,6 @@
       margin-bottom: 6px
     }
 
-    .login-bg {
-      display: flex;
-      position: fixed;
-      inset: 0;
-      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-d) 100%);
-      z-index: 60;
-      align-items: center;
-      justify-content: center;
-      padding: 16px
-    }
-
-    .login-bg.hidden {
-      display: none
-    }
-
-    .login-err {
-      color: var(--red);
-      min-height: 16px;
-      margin-top: 10px
-    }
-
-    .user-chip {
-      background: rgba(255, 255, 255, .14);
-      color: #fff;
-      border-radius: 99px;
-      padding: 5px 14px;
-      font-size: 13px;
-      font-weight: 700
-    }
-
-    .modal input,
-    .modal textarea,
-    .modal select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      font-size: 14px;
-      font-family: inherit
-    }
-
     /* Toast */
     .toast {
       position: fixed;
@@ -613,8 +572,6 @@
     <h1><i class="fa-solid fa-gauge-high"></i> <span data-i18n="appTitle">لوحة مؤشرات الأداء - مجرة</span></h1>
     <span title="قاعدة البيانات"><span class="dot" id="connDot"></span><small id="connTxt"></small></span>
     <button class="btn ghost" id="langBtn">English</button>
-    <span class="user-chip" id="userChip" style="display:none"></span>
-    <button class="btn ghost" id="logoutBtn" data-i18n="logout" style="display:none">🚪 خروج</button>
     <button class="btn ghost" id="settingsBtn" data-i18n="settings">⚙ الإعدادات</button>
   </header>
 
@@ -871,17 +828,6 @@
     </section>
   </main>
 
-  <div class="login-bg" id="loginBg">
-    <div class="modal" style="max-width:400px">
-      <h2 data-i18n="loginTitle">🔐 تسجيل الدخول</h2>
-      <p class="small" style="margin-bottom:14px" data-i18n="loginHint">سجّل الدخول بحسابك للوصول إلى بيانات الأداء. الحسابات تنشئها الإدارة من لوحة تحكم Supabase.</p>
-      <label data-i18n="lblEmail">البريد الإلكتروني</label><input type="email" id="loginEmail" autocomplete="username"><br><br>
-      <label data-i18n="lblPass">كلمة المرور</label><input type="password" id="loginPass" autocomplete="current-password"><br><br>
-      <button class="btn blue" id="loginBtn" style="width:100%" data-i18n="btnLogin">دخول</button>
-      <p class="login-err small" id="loginErr"></p>
-    </div>
-  </div>
-
   <div class="modal-bg" id="modalBg">
     <div class="modal">
       <h2 data-i18n="setupTitle">🔗 ربط قاعدة البيانات (Supabase)</h2>
@@ -919,7 +865,6 @@
         trendTitle: "Performance trend (monthly totals)", lblYear: "Year", btnShow: "Show", rankTitle: "Monthly Ranking", btnRank: "Rank", btnExport: "Export Excel", btnBackup: "Backup JSON",
         setupTitle: "Connect Supabase Database", setupHint: "Paste your Supabase Project URL and anon public key (Project Settings → API). See README.md.", lblUrl: "Supabase URL", lblKey: "Anon public key", btnTest: "Test", btnSaveConn: "Save", btnClose: "Close",
         noDb: "Connect the database first (Settings)", saved: "Saved successfully", connOk: "Connection OK", connFail: "Connection failed", fillReq: "Please fill employee name", pickEmp: "Select an employee first", editEmp: "Edit Employee", confirmDel: "Delete this employee and all their entries?", noData: "No entries for this period",
-        loginTitle: "Sign in", loginHint: "Sign in to access performance data. Accounts are created by the admin in the Supabase dashboard.", lblEmail: "Email", lblPass: "Password", btnLogin: "Sign in", logout: "Log out", badLogin: "Login failed", needConn: "Connect the database first (Settings)",
         k_rev: "Revenue vs target", k_meet: "Effective meetings vs target", k_close: "Deal closure rate", k_cycle: "Sales cycle efficiency", k_crm: "CRM usage & accuracy", k_csat: "Customer satisfaction",
         kt_conv: "Conversion rate", kt_cold: "Cold lead handling", kt_warm: "Warm lead response", kt_resp: "Response time", kt_act: "Daily activities", kt_crm: "CRM system use",
         kl_teamgoal: "Team goal achievement", kl_lmeet: "Meetings organized", kl_dev: "Members achieving goals", kl_close: "Team closure rate", kl_crm: "CRM & reporting tools", kl_init: "Initiatives",
@@ -941,7 +886,6 @@
         trendTitle: "تطور الأداء (المجاميع الشهرية)", lblYear: "السنة", btnShow: "عرض", rankTitle: "ترتيب الشهر", btnRank: "ترتيب", btnExport: "تصدير Excel", btnBackup: "نسخة JSON",
         setupTitle: "ربط قاعدة البيانات (Supabase)", setupHint: "ألصق رابط مشروع Supabase والمفتاح العام (من Project Settings ← API). راجع README.md.", lblUrl: "رابط Supabase", lblKey: "المفتاح العام Anon", btnTest: "اختبار", btnSaveConn: "حفظ", btnClose: "إغلاق",
         noDb: "اربط قاعدة البيانات أولاً (الإعدادات)", saved: "تم الحفظ بنجاح", connOk: "الاتصال ناجح", connFail: "فشل الاتصال", fillReq: "يرجى إدخال اسم الموظف", pickEmp: "اختر موظفاً أولاً", editEmp: "تعديل موظف", confirmDel: "حذف هذا الموظف وكل سجلاته؟", noData: "لا توجد إدخالات لهذه الفترة",
-        loginTitle: "تسجيل الدخول", loginHint: "سجّل الدخول لحسابك للوصول إلى بيانات الأداء. الحسابات تنشئها الإدارة من لوحة تحكم Supabase.", lblEmail: "البريد الإلكتروني", lblPass: "كلمة المرور", btnLogin: "دخول", logout: "خروج", badLogin: "فشل تسجيل الدخول", needConn: "اربط قاعدة البيانات أولاً (الإعدادات)",
         k_rev: "تحقيق الإيرادات مقابل الهدف", k_meet: "الاجتماعات الفعالة مقابل الهدف", k_close: "نسبة إغلاق الصفقات", k_cycle: "كفاءة دورة المبيعات", k_crm: "استخدام CRM والإدارة", k_csat: "رضا العملاء",
         kt_conv: "نسبة تحويل العملاء", kt_cold: "التعامل مع العملاء الباردين", kt_warm: "الرد على العملاء الساخنين", kt_resp: "وقت الاستجابة", kt_act: "الأنشطة اليومية", kt_crm: "استخدام نظام CRM",
         kl_teamgoal: "تحقيق أهداف الفريق", kl_lmeet: "الاجتماعات المنظمة", kl_dev: "أعضاء الفريق المحققون", kl_close: "إغلاق صفقات الفريق", kl_crm: "أدوات الإدارة والتقارير", kl_init: "المبادرات",
@@ -966,42 +910,8 @@
       $('empFormH').textContent = $('empId').value ? t('editEmp') : t('empFormTitle');
     }
 
-    function getClient() { if (!settings || !settings.url || !settings.key) throw new Error(t('noDb')); if (!sbClient) sbClient = window.supabase.createClient(settings.url, settings.key, { auth: { persistSession: true, autoRefreshToken: true }, global: { headers: {} } }); return sbClient; }
+    function getClient() { if (!settings || !settings.url || !settings.key) throw new Error(t('noDb')); if (!sbClient) sbClient = window.supabase.createClient(settings.url, settings.key); return sbClient; }
     function setDot(state, txt) { const d = $('connDot'); d.className = 'dot' + (state === 'ok' ? ' ok' : state === 'bad' ? ' bad' : ''); $('connTxt').textContent = txt || ''; }
-
-    // ------- AUTH -------
-    let session = null;
-    function showLogin() { $('loginBg').classList.remove('hidden'); $('loginErr').textContent = ''; }
-    function hideLogin() { $('loginBg').classList.add('hidden'); }
-    function setSession(s) {
-      session = s;
-      const logged = !!(s && s.user);
-      $('userChip').style.display = logged ? 'inline-block' : 'none';
-      $('logoutBtn').style.display = logged ? 'inline-block' : 'none';
-      $('userChip').textContent = logged ? (s.user.email || '') : '';
-      if (logged) hideLogin(); else showLogin();
-    }
-    function afterLogin() {
-      setDot('ok', 'DB');
-      loadEmployees().then(() => { loadRecent(); loadDashboard(); });
-    }
-    async function doLogin() {
-      const email = $('loginEmail').value.trim(), pass = $('loginPass').value;
-      if (!email || !pass) { $('loginErr').textContent = t('badLogin'); return; }
-      const { data, error } = await getClient().auth.signInWithPassword({ email, password: pass });
-      if (error) { $('loginErr').textContent = error.message || t('badLogin'); return; }
-      setSession(data.session); afterLogin();
-    }
-    async function doLogout() { if (sbClient) await sbClient.auth.signOut(); setSession(null); setDot('', ''); }
-    async function restoreSession() {
-      if (!settings) { $('modalBg').classList.add('on'); return; }
-      try {
-        const c = getClient();
-        const { data: { session: s } } = await c.auth.getSession();
-        setSession(s);
-        if (s) { afterLogin(); } else { showLogin(); setDot('', 'DB'); }
-      } catch (e) { setDot('bad', 'DB'); showLogin(); }
-    }
 
     async function loadEmployees() {
       try { const { data, error } = await getClient().from('employees').select('*').order('created_at', { ascending: true }); if (error) throw error; employees = data || []; fillEmpSelects(); renderEmployees(); setDot('ok', 'DB'); }
@@ -1291,18 +1201,15 @@
       $('langBtn').addEventListener('click', () => { LANG = LANG === 'ar' ? 'en' : 'ar'; localStorage.setItem('majaara_lang', LANG); applyLang(); fillEmpSelects(); renderEmployees(); if (settings) { loadRecent(); loadDashboard(); } $('scResult').style.display = 'none'; $('rankOut').innerHTML = ''; });
       $('settingsBtn').addEventListener('click', () => { $('setUrl').value = settings?.url || ''; $('setKey').value = settings?.key || ''; $('modalBg').classList.add('on'); });
       $('closeConn').addEventListener('click', () => $('modalBg').classList.remove('on'));
-      $('testConn').addEventListener('click', async () => { try { const url = $('setUrl').value.trim(); await fetch(url.replace(/\/$/, '') + '/auth/v1/health'); toast(t('connOk')); } catch (e) { toast(t('connFail') + ': ' + (e.message || ''), true); } });
-      $('saveConn').addEventListener('click', async () => { settings = { url: $('setUrl').value.trim(), key: $('setKey').value.trim() }; localStorage.setItem('majaara_db', JSON.stringify(settings)); sbClient = null; session = null; $('modalBg').classList.remove('on'); toast(t('saved')); restoreSession(); });
-      $('loginBtn').addEventListener('click', doLogin);
-      $('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
-      $('logoutBtn').addEventListener('click', doLogout);
+      $('testConn').addEventListener('click', async () => { try { const c = window.supabase.createClient($('setUrl').value.trim(), $('setKey').value.trim()); const { error } = await c.from('employees').select('id').limit(1); if (error) throw error; toast(t('connOk')); } catch (e) { toast(t('connFail') + ': ' + (e.message || ''), true); } });
+      $('saveConn').addEventListener('click', async () => { settings = { url: $('setUrl').value.trim(), key: $('setKey').value.trim() }; localStorage.setItem('majaara_db', JSON.stringify(settings)); sbClient = null; $('modalBg').classList.remove('on'); toast(t('saved')); await loadEmployees(); await loadRecent(); loadDashboard(); });
       $('scGo').addEventListener('click', renderScorecard);
       $('saveEntry').addEventListener('click', saveEntry);
       $('enEmp').addEventListener('change', showEntryFields);
       $('saveEmp').addEventListener('click', saveEmployee); $('resetEmp').addEventListener('click', resetEmpForm);
       $('anGo').addEventListener('click', renderTrend); $('rkGo').addEventListener('click', renderRank);
       $('exportXlsx').addEventListener('click', exportExcel); $('backupJson').addEventListener('click', backupJson);
-      restoreSession();
+      if (settings) { loadEmployees().then(() => { loadRecent(); loadDashboard(); }); setDot('ok', 'DB'); } else { $('modalBg').classList.add('on'); }
     });
   </script>
 </body>
