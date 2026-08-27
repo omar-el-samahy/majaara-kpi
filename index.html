@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام مؤشرات الأداء - مجرة</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #1F4E79;
+      --navy-d: #16395a;
+      --teal: #0d9488;
+      --bg: #f2f5f9;
+      --card: #fff;
+      --line: #e2e8f0;
+      --txt: #1e293b;
+      --mut: #64748b;
+      --green: #16a34a;
+      --amber: #d97706;
+      --red: #dc2626;
+      --blue: #2563eb;
+      --orange: #ED7D31
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--txt);
+      min-height: 100vh
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-d) 100%);
+      color: #fff;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, .15)
+    }
+
+    header h1 {
+      font-size: 20px;
+      font-weight: 800;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    header h1 i {
+      color: #7fb3e0
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #94a3b8;
+      display: inline-block;
+      margin-inline-end: 6px
+    }
+
+    .dot.ok {
+      background: #22c55e
+    }
+
+    .dot.bad {
+      background: #ef4444
+    }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 18px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--teal);
+      color: #fff;
+      transition: .15s;
+      font-family: inherit
+    }
+
+    .btn:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px)
+    }
+
+    .btn.gray {
+      background: #475569
+    }
+
+    .btn.red {
+      background: var(--red)
+    }
+
+    .btn.blue {
+      background: var(--blue)
+    }
+
+    .btn.ghost {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, .4)
+    }
+
+    /* Nav */
+    nav {
+      display: flex;
+      gap: 6px;
+      background: #fff;
+      padding: 10px 28px;
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+      position: sticky;
+      top: 62px;
+      z-index: 39;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, .05)
+    }
+
+    nav button {
+      border: none;
+      background: none;
+      padding: 10px 18px;
+      cursor: pointer;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--mut);
+      font-family: inherit;
+      transition: .15s;
+      display: flex;
+      align-items: center;
+      gap: 7px
+    }
+
+    nav button:hover {
+      background: #eef3f8;
+      color: var(--navy)
+    }
+
+    nav button.on {
+      background: var(--navy);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(31, 78, 121, .3)
+    }
+
+    main {
+      max-width: 1250px;
+      margin: 22px auto;
+      padding: 0 22px
+    }
+
+    section.tab {
+      display: none
+    }
+
+    section.tab.on {
+      display: block;
+      animation: in .25s
+    }
+
+    @keyframes in {
+      from {
+        opacity: 0;
+        transform: translateY(8px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 1px 5px rgba(15, 23, 42, .07);
+      margin-bottom: 20px
+    }
+
+    .card h2 {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 16px;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .grid {
+      display: grid;
+      gap: 14px
+    }
+
+    .g2 {
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr))
+    }
+
+    .g3 {
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr))
+    }
+
+    .g4 {
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr))
+    }
+
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--mut);
+      margin-bottom: 5px
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--txt);
+      font-family: inherit
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: 2px solid var(--teal);
+      border-color: var(--teal)
+    }
+
+    .rowline {
+      display: flex;
+      gap: 12px;
+      align-items: end;
+      flex-wrap: wrap
+    }
+
+    .rowline>div {
+      flex: 1;
+      min-width: 150px
+    }
+
+    .rowline>div.fix {
+      flex: 0
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px
+    }
+
+    th {
+      background: #f1f5f9;
+      text-align: start;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--mut);
+      font-weight: 700;
+      letter-spacing: .02em;
+      text-transform: uppercase
+    }
+
+    td {
+      padding: 10px 12px;
+      border-top: 1px solid var(--line)
+    }
+
+    tr:hover td {
+      background: #f8fafc
+    }
+
+    .chip {
+      display: inline-block;
+      padding: 3px 11px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap
+    }
+
+    .c-green {
+      background: #dcfce7;
+      color: #166534
+    }
+
+    .c-blue {
+      background: #dbeafe;
+      color: #1e40af
+    }
+
+    .c-amber {
+      background: #fef3c7;
+      color: #92400e
+    }
+
+    .c-red {
+      background: #fee2e2;
+      color: #991b1b
+    }
+
+    .c-gray {
+      background: #e2e8f0;
+      color: #334155
+    }
+
+    .c-teal {
+      background: #ccfbf1;
+      color: #115e59
+    }
+
+    /* Stat cards */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 22px
+    }
+
+    .stat {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 5px rgba(15, 23, 42, .07);
+      display: flex;
+      align-items: center;
+      gap: 14px
+    }
+
+    .stat .ic {
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: #fff;
+      flex-shrink: 0
+    }
+
+    .stat .val {
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.1
+    }
+
+    .stat .lbl {
+      font-size: 12.5px;
+      color: var(--mut);
+      font-weight: 600
+    }
+
+    .rank-tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px
+    }
+
+    .rank-tile {
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      border: 1px solid var(--line)
+    }
+
+    .rank-tile .n {
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--navy)
+    }
+
+    .rank-tile .who {
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 4px
+    }
+
+    .rank-tile .r {
+      font-size: 12px;
+      color: var(--mut)
+    }
+
+    /* Scorecard */
+    .total-wrap {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      flex-wrap: wrap
+    }
+
+    .ring {
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      flex-shrink: 0
+    }
+
+    .ring::before {
+      content: '';
+      position: absolute;
+      inset: 13px;
+      background: #fff;
+      border-radius: 50%
+    }
+
+    .ring span {
+      position: relative;
+      font-size: 28px;
+      font-weight: 800;
+      z-index: 1;
+      color: var(--navy)
+    }
+
+    .rating-badge {
+      padding: 11px 28px;
+      border-radius: 13px;
+      font-size: 21px;
+      font-weight: 800;
+      color: #fff;
+      display: inline-block
+    }
+
+    .kpi-row td .bar {
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+      min-width: 90px
+    }
+
+    .kpi-row td .bar i {
+      display: block;
+      height: 100%;
+      background: var(--teal)
+    }
+
+    .small {
+      font-size: 12px;
+      color: var(--mut)
+    }
+
+    /* Entry cards */
+    .entry-sum {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px
+    }
+
+    .entry-sum .chip {
+      margin: 0
+    }
+
+    /* Modal */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .55);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px
+    }
+
+    .modal-bg.on {
+      display: flex
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 18px;
+      padding: 28px;
+      width: 100%;
+      max-width: 500px;
+      box-shadow: 0 15px 50px rgba(0, 0, 0, .25)
+    }
+
+    .modal h2 {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 6px
+    }
+
+    .login-bg {
+      display: flex;
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-d) 100%);
+      z-index: 60;
+      align-items: center;
+      justify-content: center;
+      padding: 16px
+    }
+
+    .login-bg.hidden {
+      display: none
+    }
+
+    .login-err {
+      color: var(--red);
+      min-height: 16px;
+      margin-top: 10px
+    }
+
+    .user-chip {
+      background: rgba(255, 255, 255, .14);
+      color: #fff;
+      border-radius: 99px;
+      padding: 5px 14px;
+      font-size: 13px;
+      font-weight: 700
+    }
+
+    .modal input,
+    .modal textarea,
+    .modal select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 26px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: .25s;
+      z-index: 60;
+      max-width: 90vw;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, .2)
+    }
+
+    .toast.on {
+      opacity: 1
+    }
+
+    .toast.err {
+      background: var(--red)
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--mut);
+      padding: 34px;
+      font-size: 14px
+    }
+
+    canvas {
+      max-height: 320px
+    }
+
+    .badge-cls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px
+    }
+
+    @media print {
+
+      header,
+      nav,
+      .noprint {
+        display: none
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1><i class="fa-solid fa-gauge-high"></i> <span data-i18n="appTitle">لوحة مؤشرات الأداء - مجرة</span></h1>
+    <span title="قاعدة البيانات"><span class="dot" id="connDot"></span><small id="connTxt"></small></span>
+    <button class="btn ghost" id="langBtn">English</button>
+    <span class="user-chip" id="userChip" style="display:none"></span>
+    <button class="btn ghost" id="logoutBtn" data-i18n="logout" style="display:none">🚪 خروج</button>
+    <button class="btn ghost" id="settingsBtn" data-i18n="settings">⚙ الإعدادات</button>
+  </header>
+
+  <nav>
+    <button data-tab="dash" class="on" data-i18n="tabDash">🏠 الرئيسية</button>
+    <button data-tab="entry" data-i18n="tabEntry">📝 الإدخال اليومي</button>
+    <button data-tab="score" data-i18n="tabScore">🏆 بطاقات التقييم</button>
+    <button data-tab="employees" data-i18n="tabEmp">👥 الموظفون</button>
+    <button data-tab="analysis" data-i18n="tabAnalysis">📊 التحليلات والتصدير</button>
+  </nav>
+
+  <main>
+    <!-- ============ DASHBOARD ============ -->
+    <section class="tab on" id="tab-dash">
+      <div class="stats" id="dashStats"></div>
+      <div class="grid g2">
+        <div class="card">
+          <h2 data-i18n="dashTeams">👥 فرق العمل</h2>
+          <div id="dashTeams"></div>
+        </div>
+        <div class="card">
+          <h2 data-i18n="dashTop">🏅 أفضل الأداء هذا الشهر</h2>
+          <div class="rank-tiles" id="dashTop"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 data-i18n="dashTrend">📈 تطور الأداء (عام)</h2>
+        <canvas id="dashTrend"></canvas>
+      </div>
+    </section>
+
+    <!-- ============ DAILY ENTRY ============ -->
+    <section class="tab" id="tab-entry">
+      <div class="card">
+        <h2 data-i18n="entryTitle">📝 الإدخال اليومي</h2>
+        <div class="rowline">
+          <div><label data-i18n="lblEmployee">الموظف</label><select id="enEmp">
+              <option value="">—</option>
+            </select></div>
+          <div><label data-i18n="lblDate">التاريخ</label><input type="date" id="enDate"></div>
+        </div>
+        <br>
+        <div id="repFields" style="display:none">
+          <div class="grid g4">
+            <div><label data-i18n="fSales">المبيعات المحققة (ر.س)</label><input type="number" min="0" step="any"
+                id="rSales" value="0"></div>
+            <div><label data-i18n="fMeetings">عدد الاجتماعات</label><input type="number" min="0" step="1" id="rMeetings"
+                value="0"></div>
+            <div><label data-i18n="fDeals">الصفقات المغلقة</label><input type="number" min="0" step="1" id="rDeals"
+                value="0"></div>
+            <div><label data-i18n="fCycle">متوسط دورة البيع (أيام)</label><input type="number" min="0" step="any"
+                id="rCycle" placeholder="اختياري"></div>
+            <div><label data-i18n="fCsat">متوسط تقييم العملاء (0-10)</label><input type="number" min="0" max="10"
+                step="any" id="rCsat" placeholder="اختياري"></div>
+            <div style="display:flex;align-items:end"><label
+                style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--txt)"><input type="checkbox"
+                  id="rCrm" style="width:auto"> <span data-i18n="fCrmDone">تم تحديث CRM بالكامل</span></label></div>
+          </div>
+        </div>
+        <div id="teleFields" style="display:none">
+          <div class="grid g4">
+            <div><label data-i18n="fCalls">عدد المكالمات/الرسائل</label><input type="number" min="0" step="1"
+                id="tCalls" value="0"></div>
+            <div><label data-i18n="fCold">العملاء الباردين</label><input type="number" min="0" step="1" id="tCold"
+                value="0"></div>
+            <div><label data-i18n="fWarm">العملاء الساخنين</label><input type="number" min="0" step="1" id="tWarm"
+                value="0"></div>
+            <div><label data-i18n="fConverted">العملاء المحولين</label><input type="number" min="0" step="1"
+                id="tConverted" value="0"></div>
+            <div><label data-i18n="fResponse">وقت الاستجابة (دقائق)</label><input type="number" min="0" step="any"
+                id="tResponse"></div>
+            <div><label data-i18n="fTeleCrm">نسبة تحديث CRM %</label><input type="number" min="0" max="100" step="any"
+                id="tTeleCrm"></div>
+          </div>
+        </div>
+        <div id="leaderFields" style="display:none">
+          <div class="grid g4">
+            <div><label data-i18n="fTeamSales">مبيعات الفريق (ر.س)</label><input type="number" min="0" step="any"
+                id="lTeamSales" value="0"></div>
+            <div><label data-i18n="fLMeetings">اجتماعات قادها/دعمها</label><input type="number" min="0" step="1"
+                id="lLeaderMeetings" value="0"></div>
+            <div><label data-i18n="fTMeetings">إجمالي اجتماعات الفريق</label><input type="number" min="0" step="1"
+                id="lTeamMeetings" value="0"></div>
+            <div><label data-i18n="fTDeals">صفقات الفريق المغلقة</label><input type="number" min="0" step="1"
+                id="lTeamDeals" value="0"></div>
+            <div><label data-i18n="fMemOk">أعضاء يحققون أهدافهم</label><input type="number" min="0" step="1" id="lMemOk"
+                value="0"></div>
+            <div><label data-i18n="fMemTotal">إجمالي أعضاء الفريق</label><input type="number" min="0" step="1"
+                id="lMemTotal" value="0"></div>
+            <div><label data-i18n="fCrmStatus">دقة بيانات CRM</label>
+              <select id="lCrmStatus">
+                <option value="">—</option>
+                <option value="perfect" data-i18n="crmPerfect">دقة 100% وفي وقتها</option>
+                <option value="some" data-i18n="crmSome">بعض الأخطاء أو التأخير</option>
+                <option value="repeated" data-i18n="crmRepeated">تكرار الأخطاء</option>
+                <option value="neglect" data-i18n="crmNeglect">إهمال في التحديث</option>
+              </select>
+            </div>
+            <div><label data-i18n="fInitiative">حالة مبادرات التحسين</label>
+              <select id="lInitiative">
+                <option value="">—</option>
+                <option value="success" data-i18n="initSuccess">اقتراح وتنفيذ بنجاح</option>
+                <option value="failed" data-i18n="initFailed">اقتراح وتنفيذ غير ناجح</option>
+                <option value="external" data-i18n="initExternal">تنفيذ أفكار خارجية</option>
+                <option value="proposed" data-i18n="initProposed">اقتراح دون تطبيق</option>
+                <option value="none" data-i18n="initNone">لا مبادرات</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <br>
+        <div class="rowline">
+          <div style="flex:2"><label data-i18n="fNotes">ملاحظات (اختياري)</label><input type="text" id="enNotes"></div>
+          <div class="fix"><button class="btn" id="saveEntry" data-i18n="btnSaveEntry">💾 حفظ الإدخال</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 data-i18n="recentTitle">🕘 آخر الإدخالات (14 يوم)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="thDate">التاريخ</th>
+              <th data-i18n="thEmployee">الموظف</th>
+              <th data-i18n="thDept">القسم</th>
+              <th data-i18n="thSummary">ملخص</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="recentRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ SCORECARDS ============ -->
+    <section class="tab" id="tab-score">
+      <div class="card">
+        <h2 data-i18n="scoreTitle">🏆 بطاقة التقييم الشهرية</h2>
+        <div class="rowline">
+          <div><label data-i18n="lblMonth">الشهر</label><input type="month" id="scMonth"></div>
+          <div><label data-i18n="lblEmployee">الموظف</label><select id="scEmp">
+              <option value="">—</option>
+            </select></div>
+          <div class="fix"><button class="btn blue" id="scGo" data-i18n="btnCalc">احتساب</button></div>
+        </div>
+      </div>
+      <div class="card" id="scResult" style="display:none">
+        <div class="total-wrap">
+          <div class="ring" id="scRing"><span id="scTotal">0</span></div>
+          <div>
+            <div id="scRatingBadge" class="rating-badge c-gray">—</div>
+            <p class="small" style="margin-top:10px" id="scEmpName"></p>
+            <p class="small" id="scMax"></p>
+          </div>
+        </div>
+        <br>
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="thKpi">المؤشر</th>
+              <th data-i18n="thActual">المنجز</th>
+              <th data-i18n="thTarget">الهدف</th>
+              <th data-i18n="thTier">الفئة المحققة</th>
+              <th data-i18n="thPoints">النقاط</th>
+              <th data-i18n="thProgress">التقدم</th>
+            </tr>
+          </thead>
+          <tbody id="scRows"></tbody>
+        </table>
+        <p class="small" style="margin-top:10px" data-i18n="footnote">ملاحظة: جداول الفئات مطابقة لوثيقة المؤشرات
+          الرسمية.</p>
+      </div>
+    </section>
+
+    <!-- ============ EMPLOYEES ============ -->
+    <section class="tab" id="tab-employees">
+      <div class="card">
+        <h2 data-i18n="empFormTitle" id="empFormH">➕ إضافة موظف</h2>
+        <input type="hidden" id="empId">
+        <div class="grid g3">
+          <div><label data-i18n="fName">الاسم الكامل</label><input type="text" id="empName"></div>
+          <div><label data-i18n="fDept">القسم</label>
+            <select id="empDept">
+              <option value="sales" data-i18n="deptSales">المبيعات</option>
+              <option value="telesales" data-i18n="deptTele">المبيعات عبر الهاتف</option>
+            </select>
+          </div>
+          <div><label data-i18n="fRole">الدور</label>
+            <select id="empRole">
+              <option value="rep" data-i18n="roleRep">مندوب مبيعات</option>
+              <option value="leader" data-i18n="roleLeader">قائد فريق</option>
+            </select>
+          </div>
+          <div><label data-i18n="fSalesTarget">هدف المبيعات الشهري (ر.س)</label><input type="number" min="0" step="any"
+              id="empSalesTarget" value="0"></div>
+          <div><label data-i18n="fMeetTarget">هدف الاجتماعات الشهري</label><input type="number" min="0" step="1"
+              id="empMeetTarget" value="0"></div>
+          <div><label data-i18n="fCallsTarget">هدف المكالمات اليومي (الهاتف)</label><input type="number" min="0"
+              step="1" id="empCallsTarget" value="0"></div>
+          <div><label data-i18n="fMDaily">هدف الاجتماعات اليومي (الهاتف)</label><input type="number" min="0" step="1"
+              id="empMDaily" value="0"></div>
+          <div><label data-i18n="fCycleTarget">هدف دورة البيع (أيام)</label><input type="number" min="0" step="any"
+              id="empCycleTarget" placeholder="لا للمبيعات فقط"></div>
+        </div>
+        <br>
+        <div style="display:flex;gap:10px">
+          <button class="btn" id="saveEmp" data-i18n="btnSaveEmp">💾 حفظ الموظف</button>
+          <button class="btn gray" id="resetEmp" data-i18n="btnReset">تفريغ النموذج</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2 data-i18n="teamTitle">👥 أعضاء الفريق</h2>
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="thName">الاسم</th>
+              <th data-i18n="thDept">القسم</th>
+              <th data-i18n="thRole">الدور</th>
+              <th data-i18n="thSalesT">هدف المبيعات</th>
+              <th data-i18n="thMeetT">اجتماعات</th>
+              <th data-i18n="thCallsT">مكالمات/يوم</th>
+              <th data-i18n="thCycleT">دورة البيع</th>
+              <th data-i18n="thActions">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="empRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ ANALYSIS ============ -->
+    <section class="tab" id="tab-analysis">
+      <div class="card">
+        <h2 data-i18n="trendTitle">📈 تطور الأداء (المجاميع الشهرية)</h2>
+        <div class="rowline">
+          <div><label data-i18n="lblYear">السنة</label><input type="number" id="anYear" style="width:120px"></div>
+          <div><label data-i18n="lblEmployee">الموظف</label><select id="anEmp">
+              <option value="">—</option>
+            </select></div>
+          <div class="fix"><button class="btn blue" id="anGo" data-i18n="btnShow">عرض</button></div>
+        </div>
+        <br><canvas id="trendChart"></canvas>
+      </div>
+      <div class="card">
+        <h2 data-i18n="rankTitle">🏅 ترتيب الشهر</h2>
+        <div class="rowline">
+          <div><label data-i18n="lblMonth">الشهر</label><input type="month" id="rkMonth"></div>
+          <div class="fix"><button class="btn blue" id="rkGo" data-i18n="btnRank">ترتيب</button></div>
+          <div class="fix"><button class="btn gray" id="exportXlsx" data-i18n="btnExport">📥 تصدير Excel</button></div>
+          <div class="fix"><button class="btn gray" id="backupJson" data-i18n="btnBackup">💾 نسخة JSON</button></div>
+        </div>
+        <br>
+        <div id="rankOut"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="login-bg" id="loginBg">
+    <div class="modal" style="max-width:400px">
+      <h2 data-i18n="loginTitle">🔐 تسجيل الدخول</h2>
+      <p class="small" style="margin-bottom:14px" data-i18n="loginHint">سجّل الدخول بحسابك للوصول إلى بيانات الأداء. الحسابات تنشئها الإدارة من لوحة تحكم Supabase.</p>
+      <label data-i18n="lblEmail">البريد الإلكتروني</label><input type="email" id="loginEmail" autocomplete="username"><br><br>
+      <label data-i18n="lblPass">كلمة المرور</label><input type="password" id="loginPass" autocomplete="current-password"><br><br>
+      <button class="btn blue" id="loginBtn" style="width:100%" data-i18n="btnLogin">دخول</button>
+      <p class="login-err small" id="loginErr"></p>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modalBg">
+    <div class="modal">
+      <h2 data-i18n="setupTitle">🔗 ربط قاعدة البيانات (Supabase)</h2>
+      <p class="small" style="margin-bottom:14px" data-i18n="setupHint">ألصق رابط مشروع Supabase والمفتاح العام (من
+        Project Settings ← API). راجع README.md لخطوات الإعداد.</p>
+      <label data-i18n="lblUrl">رابط Supabase</label><input type="text" id="setUrl"
+        placeholder="https://xxxx.supabase.co"><br><br>
+      <label data-i18n="lblKey">المفتاح العام Anon</label><textarea id="setKey" rows="3"
+        placeholder="eyJ..."></textarea><br><br>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn blue" id="testConn" data-i18n="btnTest">اختبار الاتصال</button>
+        <button class="btn" id="saveConn" data-i18n="btnSaveConn">حفظ</button>
+        <button class="btn gray" id="closeConn" data-i18n="btnClose">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+  <script>
+    // ================= I18N =================
+    const I18N = {
+      en: {
+        appTitle: "Majaara KPI Dashboard", settings: "Settings", tabDash: "Dashboard", tabEntry: "Daily Entry", tabScore: "Scorecards", tabEmp: "Employees", tabAnalysis: "Analysis & Export",
+        dashTeams: "Teams", dashTop: "Top performers this month", dashTrend: "Performance trend (year)",
+        entryTitle: "Daily Entry", lblDate: "Date", lblEmployee: "Employee", fSales: "Sales achieved (SAR)", fMeetings: "Meetings held", fDeals: "Deals closed", fCycle: "Avg sales cycle (days)", fCsat: "Avg customer rating (0-10)", fCrmDone: "CRM fully updated",
+        fCalls: "Calls/messages", fCold: "Cold leads", fWarm: "Warm leads", fConverted: "Converted leads", fResponse: "Response time (min)", fTeleCrm: "CRM update %",
+        fTeamSales: "Team sales (SAR)", fLMeetings: "Meetings led/supported", fTMeetings: "Team total meetings", fTDeals: "Team deals", fMemOk: "Members achieving goals", fMemTotal: "Total members",
+        fCrmStatus: "CRM accuracy", crmPerfect: "100% & timely", crmSome: "Some errors/delays", crmRepeated: "Repeated errors", crmNeglect: "Neglect",
+        fInitiative: "Initiative status", initSuccess: "Proposed & succeeded", initFailed: "Proposed & failed", initExternal: "External ideas", initProposed: "Proposed only", initNone: "None",
+        fNotes: "Notes (optional)", btnSaveEntry: "Save Entry", recentTitle: "Recent Entries (14 days)", thDate: "Date", thEmployee: "Employee", thDept: "Dept", thSummary: "Summary",
+        scoreTitle: "Monthly Scorecard", lblMonth: "Month", btnCalc: "Calculate", thKpi: "KPI", thActual: "Actual", thTarget: "Target", thTier: "Tier", thPoints: "Points", thProgress: "Progress", footnote: "Note: tier tables follow the official KPI document.",
+        empFormTitle: "Add Employee", fName: "Full name", fDept: "Department", deptSales: "Sales", deptTele: "Tele-Sales", fRole: "Role", roleRep: "Sales Rep", roleLeader: "Team Leader", fSalesTarget: "Monthly sales target (SAR)", fMeetTarget: "Monthly meetings target", fCallsTarget: "Daily calls target", fMDaily: "Daily meetings target", fCycleTarget: "Sales cycle target (days)",
+        btnSaveEmp: "Save Employee", btnReset: "Reset Form", teamTitle: "Team Members", thName: "Name", thSalesT: "Sales target", thMeetT: "Meetings", thCallsT: "Calls/day", thCycleT: "Cycle", thActions: "Actions",
+        trendTitle: "Performance trend (monthly totals)", lblYear: "Year", btnShow: "Show", rankTitle: "Monthly Ranking", btnRank: "Rank", btnExport: "Export Excel", btnBackup: "Backup JSON",
+        setupTitle: "Connect Supabase Database", setupHint: "Paste your Supabase Project URL and anon public key (Project Settings → API). See README.md.", lblUrl: "Supabase URL", lblKey: "Anon public key", btnTest: "Test", btnSaveConn: "Save", btnClose: "Close",
+        noDb: "Connect the database first (Settings)", saved: "Saved successfully", connOk: "Connection OK", connFail: "Connection failed", fillReq: "Please fill employee name", pickEmp: "Select an employee first", editEmp: "Edit Employee", confirmDel: "Delete this employee and all their entries?", noData: "No entries for this period",
+        loginTitle: "Sign in", loginHint: "Sign in to access performance data. Accounts are created by the admin in the Supabase dashboard.", lblEmail: "Email", lblPass: "Password", btnLogin: "Sign in", logout: "Log out", badLogin: "Login failed", needConn: "Connect the database first (Settings)",
+        k_rev: "Revenue vs target", k_meet: "Effective meetings vs target", k_close: "Deal closure rate", k_cycle: "Sales cycle efficiency", k_crm: "CRM usage & accuracy", k_csat: "Customer satisfaction",
+        kt_conv: "Conversion rate", kt_cold: "Cold lead handling", kt_warm: "Warm lead response", kt_resp: "Response time", kt_act: "Daily activities", kt_crm: "CRM system use",
+        kl_teamgoal: "Team goal achievement", kl_lmeet: "Meetings organized", kl_dev: "Members achieving goals", kl_close: "Team closure rate", kl_crm: "CRM & reporting tools", kl_init: "Initiatives",
+        klt_goal: "Team goal achievement", klt_dev: "Team members achieving goals", klt_time: "Time management", klt_tools: "Management tools", klt_init: "Initiatives",
+        rExcellent: "Excellent", rVeryGood: "Very Good", rNeedsImp: "Needs Improvement", rReview: "Under Review", ofTarget: "of target", days: "Days", minutes: "min", rating10: "/10", revenue: "Revenue", meetings: "Meetings", calls: "Calls", deals: "Deals", dashStaff: "Employees", thPoints: "Points", rRating: "Rating"
+      },
+      ar: {
+        appTitle: "لوحة مؤشرات الأداء - مجرة", settings: "الإعدادات", tabDash: "الرئيسية", tabEntry: "الإدخال اليومي", tabScore: "بطاقات التقييم", tabEmp: "الموظفون", tabAnalysis: "التحليلات والتصدير",
+        dashTeams: "فرق العمل", dashTop: "أفضل الأداء هذا الشهر", dashTrend: "تطور الأداء (عام)",
+        entryTitle: "الإدخال اليومي", lblDate: "التاريخ", lblEmployee: "الموظف", fSales: "المبيعات المحققة (ر.س)", fMeetings: "عدد الاجتماعات", fDeals: "الصفقات المغلقة", fCycle: "متوسط دورة البيع (أيام)", fCsat: "متوسط تقييم العملاء (0-10)", fCrmDone: "تم تحديث CRM بالكامل",
+        fCalls: "عدد المكالمات/الرسائل", fCold: "العملاء الباردين", fWarm: "العملاء الساخنين", fConverted: "العملاء المحولين", fResponse: "وقت الاستجابة (دقائق)", fTeleCrm: "نسبة تحديث CRM %",
+        fTeamSales: "مبيعات الفريق (ر.س)", fLMeetings: "اجتماعات قادها/دعمها", fTMeetings: "إجمالي اجتماعات الفريق", fTDeals: "صفقات الفريق", fMemOk: "أعضاء يحققون أهدافهم", fMemTotal: "إجمالي الأعضاء",
+        fCrmStatus: "دقة بيانات CRM", crmPerfect: "دقة 100% وفي وقتها", crmSome: "بعض الأخطاء أو التأخير", crmRepeated: "تكرار الأخطاء", crmNeglect: "إهمال في التحديث",
+        fInitiative: "حالة مبادرات التحسين", initSuccess: "اقتراح وتنفيذ بنجاح", initFailed: "اقتراح وتنفيذ غير ناجح", initExternal: "تنفيذ أفكار خارجية", initProposed: "اقتراح دون تطبيق", initNone: "لا مبادرات",
+        fNotes: "ملاحظات (اختياري)", btnSaveEntry: "حفظ الإدخال", recentTitle: "آخر الإدخالات (14 يوم)", thDate: "التاريخ", thEmployee: "الموظف", thDept: "القسم", thSummary: "ملخص",
+        scoreTitle: "بطاقة التقييم الشهرية", lblMonth: "الشهر", btnCalc: "احتساب", thKpi: "المؤشر", thActual: "المنجز", thTarget: "الهدف", thTier: "الفئة المحققة", thPoints: "النقاط", thProgress: "التقدم", footnote: "ملاحظة: جداول الفئات مطابقة لوثيقة المؤشرات الرسمية.",
+        empFormTitle: "إضافة موظف", fName: "الاسم الكامل", fDept: "القسم", deptSales: "المبيعات", deptTele: "المبيعات عبر الهاتف", fRole: "الدور", roleRep: "مندوب مبيعات", roleLeader: "قائد فريق", fSalesTarget: "هدف المبيعات الشهري (ر.س)", fMeetTarget: "هدف الاجتماعات الشهري", fCallsTarget: "هدف المكالمات اليومي", fMDaily: "هدف الاجتماعات اليومي", fCycleTarget: "هدف دورة البيع (أيام)",
+        btnSaveEmp: "حفظ الموظف", btnReset: "تفريغ النموذج", teamTitle: "أعضاء الفريق", thName: "الاسم", thSalesT: "هدف المبيعات", thMeetT: "اجتماعات", thCallsT: "مكالمات/يوم", thCycleT: "دورة البيع", thActions: "إجراءات",
+        trendTitle: "تطور الأداء (المجاميع الشهرية)", lblYear: "السنة", btnShow: "عرض", rankTitle: "ترتيب الشهر", btnRank: "ترتيب", btnExport: "تصدير Excel", btnBackup: "نسخة JSON",
+        setupTitle: "ربط قاعدة البيانات (Supabase)", setupHint: "ألصق رابط مشروع Supabase والمفتاح العام (من Project Settings ← API). راجع README.md.", lblUrl: "رابط Supabase", lblKey: "المفتاح العام Anon", btnTest: "اختبار", btnSaveConn: "حفظ", btnClose: "إغلاق",
+        noDb: "اربط قاعدة البيانات أولاً (الإعدادات)", saved: "تم الحفظ بنجاح", connOk: "الاتصال ناجح", connFail: "فشل الاتصال", fillReq: "يرجى إدخال اسم الموظف", pickEmp: "اختر موظفاً أولاً", editEmp: "تعديل موظف", confirmDel: "حذف هذا الموظف وكل سجلاته؟", noData: "لا توجد إدخالات لهذه الفترة",
+        loginTitle: "تسجيل الدخول", loginHint: "سجّل الدخول لحسابك للوصول إلى بيانات الأداء. الحسابات تنشئها الإدارة من لوحة تحكم Supabase.", lblEmail: "البريد الإلكتروني", lblPass: "كلمة المرور", btnLogin: "دخول", logout: "خروج", badLogin: "فشل تسجيل الدخول", needConn: "اربط قاعدة البيانات أولاً (الإعدادات)",
+        k_rev: "تحقيق الإيرادات مقابل الهدف", k_meet: "الاجتماعات الفعالة مقابل الهدف", k_close: "نسبة إغلاق الصفقات", k_cycle: "كفاءة دورة المبيعات", k_crm: "استخدام CRM والإدارة", k_csat: "رضا العملاء",
+        kt_conv: "نسبة تحويل العملاء", kt_cold: "التعامل مع العملاء الباردين", kt_warm: "الرد على العملاء الساخنين", kt_resp: "وقت الاستجابة", kt_act: "الأنشطة اليومية", kt_crm: "استخدام نظام CRM",
+        kl_teamgoal: "تحقيق أهداف الفريق", kl_lmeet: "الاجتماعات المنظمة", kl_dev: "أعضاء الفريق المحققون", kl_close: "إغلاق صفقات الفريق", kl_crm: "أدوات الإدارة والتقارير", kl_init: "المبادرات",
+        klt_goal: "تحقيق أهداف الفريق", klt_dev: "أعضاء يحققون أهدافهم", klt_time: "كفاءة إدارة الوقت", klt_tools: "أدوات الإدارة", klt_init: "المبادرات",
+        rExcellent: "ممتاز", rVeryGood: "جيد جداً", rNeedsImp: "يحتاج إلى تحسين", rReview: "يتم المراجعة", ofTarget: "من الهدف", days: "يوم", minutes: "دقيقة", rating10: "من 10", revenue: "المبيعات", meetings: "الاجتماعات", calls: "المكالمات", deals: "الصفقات", dashStaff: "الموظفون", thPoints: "النقاط", rRating: "التقييم"
+      }
+    };
+
+    let LANG = localStorage.getItem('majaara_lang') || 'ar';
+    let settings = JSON.parse(localStorage.getItem('majaara_db') || 'null');
+    let employees = [], sbClient = null, chart = null, lastRankData = null;
+    const $ = id => document.getElementById(id);
+    const t = k => I18N[LANG][k] || I18N.en[k] || k;
+    function toast(msg, isErr) { const e = $('toast'); e.textContent = msg; e.className = 'toast on' + (isErr ? ' err' : ''); setTimeout(() => e.className = 'toast', 2600); }
+    function esc(s) { const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; }
+    function totalMax(role, dept) { if (role === 'rep') return dept === 'sales' ? 100 : 105; return dept === 'sales' ? 110 : 75; }
+
+    function applyLang() {
+      document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+      $('langBtn').textContent = LANG === 'ar' ? 'English' : 'العربية';
+      document.querySelectorAll('[data-i18n]').forEach(el => { const v = t(el.dataset.i18n); if (v) el.textContent = v; });
+      $('empFormH').textContent = $('empId').value ? t('editEmp') : t('empFormTitle');
+    }
+
+    function getClient() { if (!settings || !settings.url || !settings.key) throw new Error(t('noDb')); if (!sbClient) sbClient = window.supabase.createClient(settings.url, settings.key, { auth: { persistSession: true, autoRefreshToken: true }, global: { headers: {} } }); return sbClient; }
+    function setDot(state, txt) { const d = $('connDot'); d.className = 'dot' + (state === 'ok' ? ' ok' : state === 'bad' ? ' bad' : ''); $('connTxt').textContent = txt || ''; }
+
+    // ------- AUTH -------
+    let session = null;
+    function showLogin() { $('loginBg').classList.remove('hidden'); $('loginErr').textContent = ''; }
+    function hideLogin() { $('loginBg').classList.add('hidden'); }
+    function setSession(s) {
+      session = s;
+      const logged = !!(s && s.user);
+      $('userChip').style.display = logged ? 'inline-block' : 'none';
+      $('logoutBtn').style.display = logged ? 'inline-block' : 'none';
+      $('userChip').textContent = logged ? (s.user.email || '') : '';
+      if (logged) hideLogin(); else showLogin();
+    }
+    function afterLogin() {
+      setDot('ok', 'DB');
+      loadEmployees().then(() => { loadRecent(); loadDashboard(); });
+    }
+    async function doLogin() {
+      const email = $('loginEmail').value.trim(), pass = $('loginPass').value;
+      if (!email || !pass) { $('loginErr').textContent = t('badLogin'); return; }
+      const { data, error } = await getClient().auth.signInWithPassword({ email, password: pass });
+      if (error) { $('loginErr').textContent = error.message || t('badLogin'); return; }
+      setSession(data.session); afterLogin();
+    }
+    async function doLogout() { if (sbClient) await sbClient.auth.signOut(); setSession(null); setDot('', ''); }
+    async function restoreSession() {
+      if (!settings) { $('modalBg').classList.add('on'); return; }
+      try {
+        const c = getClient();
+        const { data: { session: s } } = await c.auth.getSession();
+        setSession(s);
+        if (s) { afterLogin(); } else { showLogin(); setDot('', 'DB'); }
+      } catch (e) { setDot('bad', 'DB'); showLogin(); }
+    }
+
+    async function loadEmployees() {
+      try { const { data, error } = await getClient().from('employees').select('*').order('created_at', { ascending: true }); if (error) throw error; employees = data || []; fillEmpSelects(); renderEmployees(); setDot('ok', 'DB'); }
+      catch (e) { setDot('bad', 'DB'); console.error(e); }
+    }
+
+    function fillEmpSelects() {
+      ['scEmp', 'enEmp', 'anEmp'].forEach(id => {
+        const sel = $(id); const prev = sel.value;
+        sel.innerHTML = '<option value="">—</option>' + employees.map(e => `<option value="${e.id}" data-dep="${e.department}" data-role="${e.role}">${esc(e.name)} · ${e.department === 'telesales' ? t('deptTele') : t('deptSales')} · ${e.role === 'rep' ? t('roleRep') : t('roleLeader')}</option>`).join('');
+        if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+      });
+    }
+    async function api(call) { try { const res = await call(getClient()); setDot('ok', 'DB'); return res; } catch (e) { setDot('bad', 'DB'); toast(e.message || String(e), true); throw e; } }
+    function monthRange(mVal) { const [y, m] = mVal.split('-').map(Number); const from = new Date(y, m - 1, 1), to = new Date(y, m, 0); const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); return [iso(from), iso(to)]; }
+    async function fetchEntries(fromISO, toISO, empId) { let q = getClient().from('entries').select('*').gte('entry_date', fromISO).lte('entry_date', toISO).order('entry_date'); if (empId) q = q.eq('employee_id', empId); const { data, error } = await q; if (error) throw error; return data || []; }
+
+    const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+    const avg = a => a.length ? sum(a) / a.length : null;
+    const arrNum = (list, k) => list.map(e => e[k]).filter(v => v !== null && v !== undefined && v !== '');
+    const firstVal = (list, k) => ([...list].sort((a, b) => a.entry_date < b.entry_date ? 1 : -1).find(e => e[k]) || {})[k] || null;
+    const pctOf = (a, b) => b > 0 ? a / b * 100 : null;
+
+    // ------- AGGREGATORS -------
+    function aggSalesRep(e) { const c = arrNum(e, 'cycle_days'), s = arrNum(e, 'csat'); return { sales: sum(e.map(r => r.sales)), meetings: sum(e.map(r => r.meetings)), deals: sum(e.map(r => r.deals)), cycleAvg: avg(c), crmPct: e.length ? e.filter(r => r.crm_done).length / e.length * 100 : null, csatAvg: avg(s) }; }
+    function aggTeleRep(e) { const c = arrNum(e, 'converted_leads'), w = arrNum(e, 'warm_leads'); const totalCalls = sum(e.map(r => r.calls)); return { calls: totalCalls, cold: sum(e.map(r => r.cold_leads)), converted: sum(c), convPct: totalCalls > 0 ? sum(c) / totalCalls * 100 : null, warmPct: sum(w) > 0 ? sum(c) / sum(w) * 100 : null, respAvg: avg(arrNum(e, 'response_time')), crmAvg: avg(arrNum(e, 'tele_crm_pct')), csatAvg: avg(arrNum(e, 'csat')), meetings: sum(e.map(r => r.meetings)) }; }
+    function aggSalesLeader(e) { const mt = e.map(r => r.members_total).filter(v => +v > 0), mo = e.map(r => r.members_ok); const tm = sum(e.map(r => r.team_meetings)), td = sum(e.map(r => r.team_deals)); return { teamSales: sum(e.map(r => r.team_sales)), lMeetings: sum(e.map(r => r.leader_meetings)), teamMeetings: tm, teamDeals: td, closureRate: tm > 0 ? td / tm * 100 : null, membersPct: sum(mt) > 0 ? sum(mo) / sum(mt) * 100 : null, crmStatus: firstVal(e, 'crm_status'), initiative: firstVal(e, 'initiative_status') }; }
+
+    function pick(pct, tiers) { if (pct === null || pct === undefined || isNaN(pct)) return { points: null, tier: null }; for (const tr of tiers) { if (pct >= tr[0]) return { points: tr[1], tier: tr[2] }; } return { points: tiers[tiers.length - 1][1], tier: tiers[tiers.length - 1][2] }; }
+
+    // ------- SCORING ENGINES -------
+    function repKpis(emp, agg) {
+      const revPct = pctOf(agg.sales, emp.sales_target), meetPct = pctOf(agg.meetings, emp.meetings_target);
+      const closeRate = agg.meetings > 0 ? agg.deals / agg.meetings * 100 : null;
+      const cycRatio = (agg.cycleAvg != null && +emp.cycle_target_days > 0) ? agg.cycleAvg / +emp.cycle_target_days * 100 : null;
+      const rows = [];
+      const rev = pick(revPct, [[115, 40, '≥115%'], [100, 35, '100%'], [80, 25, '80–99%'], [60, 15, '60–79%'], [50, 10, '50–69%'], [-Infinity, 5, '<50%']]);
+      rows.push({ key: 'k_rev', actual: agg.sales, unit: '', target: emp.sales_target, pct: revPct, ...rev, max: 40 });
+      const mee = pick(meetPct, [[120, 20, '≥120%'], [100, 15, '100%'], [80, 10, '80–99%'], [65, 5, '65–79%'], [-Infinity, 0, '<65%']]);
+      rows.push({ key: 'k_meet', actual: agg.meetings, unit: '', target: emp.meetings_target, pct: meetPct, ...mee, max: 20 });
+      const clo = pick(closeRate, [[30.000001, 20, '>30%'], [20, 15, '20–29%'], [10, 10, '10–19%'], [-Infinity, 5, '<10%']]);
+      rows.push({ key: 'k_close', actual: closeRate, unit: '%', target: null, pct: closeRate, ...clo, max: 20 });
+      const cyc = pick(cycRatio, [[120.0001, 3, '>120%'], [100.5, 8, '≤120%'], [99.5, 10, '≈الهدف'], [-Infinity, 15, '<الهدف']]);
+      rows.push({ key: 'k_cycle', actual: agg.cycleAvg, unit: t('days'), target: emp.cycle_target_days, pct: cycRatio, ...cyc, max: 15 });
+      const cr = pick(agg.crmPct, [[100, 10, '100%'], [75, 8, '75–99%'], [60, 4, '60–74%'], [-Infinity, 0, '<60%']]);
+      rows.push({ key: 'k_crm', actual: agg.crmPct, unit: '%', target: 100, pct: agg.crmPct, ...cr, max: 10 });
+      const cs = pick(agg.csatAvg, [[9, 10, '9–10'], [8, 8, '8–8.9'], [7, 5, '7–7.9'], [-Infinity, 3, '<7']]);
+      rows.push({ key: 'k_csat', actual: agg.csatAvg, unit: t('rating10'), target: '10', pct: agg.csatAvg ? agg.csatAvg * 10 : null, ...cs, max: 10 });
+      return rows;
+    }
+    function teleRepKpis(emp, agg) {
+      const rows = [];
+      const cv = pick(agg.convPct, [[30.000001, 30, '>30%'], [25, 25, '25–29%'], [20, 20, '20–24%'], [10, 15, '10–19%'], [5, 10, '5–9%'], [1, 5, '1–4%'], [-Infinity, 0, '<1%']]);
+      rows.push({ key: 'kt_conv', actual: agg.convPct, unit: '%', target: null, pct: agg.convPct, ...cv, max: 30 });
+      const callsT = +emp.calls_target || 50, monthCalls = callsT * 31;
+      const metCalls = agg.calls, meetPct = pctOf(metCalls, monthCalls);
+      const cold = pick(pctOf(agg.cold, monthCalls), [[100, 20, '≥100%'], [80, 15, '80–99%'], [60, 10, '60–79%'], [50, 5, '50–59%'], [-Infinity, 0, '<50%']]);
+      rows.push({ key: 'kt_cold', actual: agg.cold, unit: '', target: monthCalls, pct: metCalls > 0 ? pctOf(agg.cold, metCalls) : null, ...cold, max: 20 });
+      const warm = pick(agg.warm > 0 ? pctOf(agg.warm, agg.calls) : null, [[120, 20, '≥120%'], [100, 15, '≥100%'], [80, 10, '80–99%'], [50, 5, '50–79%'], [-Infinity, 0, '<50%']]);
+      rows.push({ key: 'kt_warm', actual: agg.warmPct, unit: '%', target: null, pct: agg.warmPct, ...warm, max: 20 });
+      const resp = pick(agg.respAvg, [[20.0001, 3, '>20 دقيقة'], [10.5, 5, '11–20'], [5.5, 8, '5–10'], [0, 10, '<5']]);
+      rows.push({ key: 'kt_resp', actual: agg.respAvg, unit: t('minutes'), target: 5, pct: null, ...resp, max: 10 });
+      const act = pick(meetPct, [[120, 10, '≥120%'], [100, 8, '100–119%'], [80, 5, '80–99%'], [-Infinity, 3, '<80%']]);
+      rows.push({ key: 'kt_act', actual: agg.calls, unit: '', target: monthCalls, pct: meetPct, ...act, max: 10 });
+      const crmRes = pick(agg.crmAvg, [[100, 5, '100%'], [75, 4, '75–99%'], [60, 3, '60–74%'], [-Infinity, 0, '<60%']]);
+      rows.push({ key: 'kt_crm', actual: agg.crmAvg, unit: '%', target: 100, pct: agg.crmAvg, ...crmRes, max: 5 });
+      const cs = pick(agg.csatAvg, [[9, 10, '9–10'], [8, 8, '8–8.9'], [7, 5, '7–7.9'], [-Infinity, 3, '<7']]);
+      rows.push({ key: 'k_csat', actual: agg.csatAvg, unit: t('rating10'), target: '10', pct: agg.csatAvg ? agg.csatAvg * 10 : null, ...cs, max: 10 });
+      return rows;
+    }
+    function salesLeaderKpis(emp, agg) {
+      const goalPct = pctOf(agg.teamSales, emp.sales_target), lmPct = pctOf(agg.lMeetings, emp.meetings_target);
+      const rows = [];
+      const tg = pick(goalPct, [[120, 30, '≥120%'], [100, 25, '100%'], [80, 20, '80–99%'], [50, 15, '50–79%'], [-Infinity, 5, '<50%']]);
+      rows.push({ key: 'kl_teamgoal', actual: agg.teamSales, unit: '', target: emp.sales_target, pct: goalPct, ...tg, max: 30 });
+      const lm = pick(lmPct, [[120, 20, '≥120%'], [100, 15, '100%'], [80, 10, '80–99%'], [-Infinity, 5, '<80%']]);
+      rows.push({ key: 'kl_lmeet', actual: agg.lMeetings, unit: '', target: emp.meetings_target, pct: lmPct, ...lm, max: 20 });
+      const dv = pick(agg.membersPct, [[90, 20, '≥90%'], [75, 15, '75–89%'], [60, 10, '60–74%'], [-Infinity, 5, '<60%']]);
+      rows.push({ key: 'kl_dev', actual: agg.membersPct, unit: '%', target: 100, pct: agg.membersPct, ...dv, max: 20 });
+      const cl = pick(agg.closureRate, [[50.000001, 15, '>50%'], [40, 12, '40–49%'], [30, 8, '30–39%'], [-Infinity, 5, '<30%']]);
+      rows.push({ key: 'kl_close', actual: agg.closureRate, unit: '%', target: null, pct: agg.closureRate, ...cl, max: 15 });
+      const crmMap = { perfect: [15, '100%'], some: [12, '75–99%'], repeated: [9, 'أخطاء'], neglect: [2, 'إهمال'] };
+      const cm = agg.crmStatus ? (crmMap[agg.crmStatus] || [0, '']) : [null, null];
+      rows.push({ key: 'kl_crm', actual: agg.crmStatus, target: '100%', pct: agg.crmStatus === 'perfect' ? 100 : agg.crmStatus ? 60 : null, points: cm[0], tier: cm[1], max: 15 });
+      const iniMap = { success: [10, 'بنجاح'], failed: [7, 'غير ناجح'], external: [5, 'خارجية'], proposed: [3, 'اقتراح فقط'], none: [0, 'لا'] };
+      const ini = agg.initiative ? (iniMap[agg.initiative] || [0, '']) : [null, null];
+      rows.push({ key: 'kl_init', actual: agg.initiative, target: '—', pct: null, points: ini[0], tier: ini[1], max: 10 });
+      return rows;
+    }
+    function teleLeaderKpis(emp, agg) {
+      const goalPct = pctOf(agg.teamSales, emp.sales_target);
+      const rows = [];
+      const tg = pick(goalPct, [[120, 30, '≥120%'], [100, 25, '100%'], [80, 20, '80–99%'], [-Infinity, 10, '<80%']]);
+      rows.push({ key: 'klt_goal', actual: agg.teamSales, unit: '', target: emp.sales_target, pct: goalPct, ...tg, max: 30 });
+      const dv = pick(agg.membersPct, [[90, 20, '≥90%'], [75, 15, '75–89%'], [60, 10, '60–74%'], [-Infinity, 5, '<60%']]);
+      rows.push({ key: 'klt_dev', actual: agg.membersPct, unit: '%', target: 100, pct: agg.membersPct, ...dv, max: 20 });
+      const tm = pick(agg.lMeetings, [[100, 10, '100%'], [90, 8, '90–99%'], [80, 5, '80–89%'], [-Infinity, 3, '<80%']]);
+      rows.push({ key: 'klt_time', actual: agg.lMeetings, unit: '%', target: 100, pct: agg.lMeetings > 0 ? Math.min(100, agg.lMeetings) : null, ...tm, max: 10 });
+      const crmMap = { perfect: [5, '100%'], some: [4, '75–99%'], repeated: [3, 'أخطاء'], neglect: [0, 'إهمال'] };
+      const cm = agg.crmStatus ? (crmMap[agg.crmStatus] || [0, '']) : [null, null];
+      rows.push({ key: 'klt_tools', actual: agg.crmStatus, target: '100%', pct: agg.crmStatus === 'perfect' ? 100 : agg.crmStatus ? 60 : null, points: cm[0], tier: cm[1], max: 5 });
+      const iniMap = { success: [10, 'بنجاح'], failed: [7, 'غير ناجح'], external: [5, 'خارجية'], proposed: [3, 'اقتراح فقط'], none: [0, 'لا'] };
+      const ini = agg.initiative ? (iniMap[agg.initiative] || [0, '']) : [null, null];
+      rows.push({ key: 'klt_init', actual: agg.initiative, target: '—', pct: null, points: ini[0], tier: ini[1], max: 10 });
+      return rows;
+    }
+
+    function computeRows(emp, entries) {
+      const agg = emp.department === 'sales' ?
+        (emp.role === 'rep' ? aggSalesRep(entries) : aggSalesLeader(entries)) :
+        (emp.role === 'rep' ? aggTeleRep(entries) : aggSalesLeader(entries));
+      const rows = emp.department === 'sales' ?
+        (emp.role === 'rep' ? repKpis(emp, agg) : salesLeaderKpis(emp, agg)) :
+        (emp.role === 'rep' ? teleRepKpis(emp, agg) : teleLeaderKpis(emp, agg));
+      return rows;
+    }
+
+    function ratingFor(total, role, dept) {
+      if (dept === 'sales') {
+        if (role === 'rep') { if (total > 85) return ['rExcellent', 'c-green']; if (total >= 75) return ['rVeryGood', 'c-blue']; if (total >= 60) return ['rNeedsImp', 'c-amber']; return ['rReview', 'c-red']; }
+        if (total > 88) return ['rExcellent', 'c-green']; if (total >= 75) return ['rVeryGood', 'c-blue']; if (total >= 65) return ['rNeedsImp', 'c-amber']; return ['rReview', 'c-red'];
+      } else {
+        if (role === 'rep') { if (total > 85) return ['rExcellent', 'c-green']; if (total >= 70) return ['rVeryGood', 'c-blue']; if (total >= 55) return ['rNeedsImp', 'c-amber']; return ['rReview', 'c-red']; }
+        if (total >= 65) return ['rExcellent', 'c-green']; if (total >= 55) return ['rVeryGood', 'c-blue']; if (total >= 40) return ['rNeedsImp', 'c-amber']; return ['rReview', 'c-red'];
+      }
+    }
+    function fmtNum(v) { if (v === null || v === undefined || isNaN(v)) return '—'; return (+v).toLocaleString(LANG === 'ar' ? 'ar-EG' : 'en-US', { maximumFractionDigits: 1 }); }
+
+    // ------- SCORECARD RENDER -------
+    async function renderScorecard() {
+      if (!settings) { toast(t('noDb'), true); return; }
+      const mVal = $('scMonth').value, empId = $('scEmp').value;
+      if (!mVal || !empId) { toast(t('pickEmp'), true); return; }
+      const emp = employees.find(e => e.id === empId);
+      const [f, to] = monthRange(mVal);
+      const entries = await fetchEntries(f, to, empId);
+      const box = $('scResult'); box.style.display = 'block';
+      if (!entries.length) { $('scRows').innerHTML = ''; $('scRing').style.background = '#e5e7eb'; $('scTotal').textContent = '0'; $('scRatingBadge').className = 'rating-badge c-gray'; $('scRatingBadge').textContent = t('noData'); $('scEmpName').textContent = emp.name + ' · ' + mVal; $('scMax').textContent = ''; return; }
+      const rows = computeRows(emp, entries);
+      const total = sum(rows.map(r => r.points || 0));
+      const mx = totalMax(emp.role, emp.department);
+      const [rk, cls] = ratingFor(total, emp.role, emp.department);
+      $('scEmpName').textContent = `${emp.name} · ${mVal}`;
+      $('scMax').textContent = `الحد الأقصى (النظرية): ${mx} نقطة (المرجح حسب الفئات)`;
+      const denom = (emp.department === 'sales' ? (emp.role === 'rep' ? 100 : 110) : (emp.role === 'rep' ? 105 : 75));
+      const pctCap = Math.min(100, Math.round(total / denom * 100));
+      $('scRing').style.background = `conic-gradient(${cls === 'c-green' ? '#16a34a' : cls === 'c-blue' ? '#2563eb' : cls === 'c-amber' ? '#d97706' : '#dc2626'} ${pctCap}%, #e2e8f0 0)`;
+      $('scTotal').textContent = total;
+      $('scRatingBadge').className = 'rating-badge ' + cls; $('scRatingBadge').textContent = t(rk);
+      $('scRows').innerHTML = rows.map(r => {
+        const barW = r.pct === null ? 0 : Math.min(100, Math.max(0, r.pct));
+        const chipCls = r.points === null ? 'c-gray' : (r.points >= r.max * 0.8 ? 'c-green' : r.points >= r.max * 0.5 ? 'c-blue' : 'c-amber');
+        const actText = r.actual === null ? '—' : (r.unit === '%' ? fmtNum(r.actual) + '%' : fmtNum(r.actual) + (typeof r.actual === 'number' && r.unit ? ' ' + r.unit : ''));
+        return `<tr class="kpi-row"><td>${t(r.key)}</td><td>${actText}</td><td>${r.target === null ? '—' : (r.target === '' ? '—' : (r.target === '10' ? '10' : fmtNum(r.target)))}</td><td>${r.tier ? `<span class="chip ${chipCls}">${esc(String(r.tier))}</span>` : '—'}</td><td><b>${r.points === null ? '—' : r.points}</b> / ${r.max}</td><td><div class="bar"><i style="width:${barW}%"></i></div></td></tr>`;
+      }).join('');
+    }
+
+    // ------- EMPLOYEES RENDER -------
+    function renderEmployees() {
+      $('empRows').innerHTML = employees.map(e => `<tr>
+    <td style="font-weight:700">${esc(e.name)}</td>
+    <td><span class="chip ${e.department === 'sales' ? 'c-teal' : 'c-amber'}">${e.department === 'sales' ? t('deptSales') : t('deptTele')}</span></td>
+    <td><span class="chip ${e.role === 'rep' ? 'c-blue' : 'c-gray'}">${e.role === 'rep' ? t('roleRep') : t('roleLeader')}</span></td>
+    <td>${fmtNum(e.sales_target)}</td><td>${fmtNum(e.meetings_target)}</td><td>${fmtNum(e.calls_target)}</td>
+    <td>${e.cycle_target_days ? fmtNum(e.cycle_target_days) + ' ' + t('days') : '—'}</td>
+    <td><button class="btn blue" style="padding:4px 10px" onclick="editEmp('${e.id}')">✎</button> <button class="btn red" style="padding:4px 10px" onclick="delEmp('${e.id}')">✕</button></td></tr>`).join('') || `<tr><td colspan="8" class="empty">${t('noData')}</td></tr>`;
+    }
+    window.editEmp = function (id) { const e = employees.find(x => x.id === id); $('empId').value = e.id; $('empName').value = e.name; $('empDept').value = e.department; $('empRole').value = e.role; $('empSalesTarget').value = e.sales_target; $('empMeetTarget').value = e.meetings_target; $('empCallsTarget').value = e.calls_target || 0; $('empMDaily').value = e.meetings_daily_target || 0; $('empCycleTarget').value = e.cycle_target_days || ''; $('empFormH').textContent = t('editEmp'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    window.delEmp = async function (id) { if (!confirm(t('confirmDel'))) return; await api(c => c.from('employees').delete().eq('id', id)); toast(t('saved')); await loadEmployees(); };
+
+    function entrySummary(en, role, dept) {
+      if (role === 'leader') return `${t('fTeamSales')}: ${fmtNum(en.team_sales)} · ${t('fTMeetings')}: ${en.team_meetings || 0}`;
+      if (dept === 'telesales') return `${t('fCalls')}: ${en.calls || 0} · ${t('fConverted')}: ${en.converted_leads || 0}`;
+      return `${t('revenue')}: ${fmtNum(en.sales)} · ${t('meetings')}: ${en.meetings || 0} · ${t('deals')}: ${en.deals || 0}${en.crm_done ? ' · CRM ✓' : ''}`;
+    }
+    async function loadRecent() {
+      if (!settings) return; const d = new Date(); d.setDate(d.getDate() - 14); const iso = d.toISOString().slice(0, 10); const { data } = await getClient().from('entries').select('*, employees(name, department, role)').gte('entry_date', iso).order('entry_date', { ascending: false }).limit(50);
+      $('recentRows').innerHTML = (data || []).map(en => `<tr><td>${en.entry_date}</td><td style="font-weight:700">${esc(en.employees?.name || '—')}</td><td><span class="chip ${en.employees?.department === 'sales' ? 'c-teal' : 'c-amber'}">${en.employees?.department === 'telesales' ? t('deptTele') : t('deptSales')}</span></td><td>${entrySummary(en, en.employees?.role, en.employees?.department)}</td><td><button class="btn red" style="padding:4px 10px" onclick="delEntry(${en.id})">✕</button></td></tr>`).join('') || `<tr><td colspan="5" class="empty">${t('noData')}</td></tr>`;
+    }
+    window.delEntry = async function (id) { await api(c => c.from('entries').delete().eq('id', id)); toast(t('saved')); loadRecent(); };
+
+    // ------- ENTRY FIELDS -------
+    function showEntryFields() {
+      const emp = employees.find(e => e.id === $('enEmp').value); const role = emp?.role, dept = emp?.department;
+      $('repFields').style.display = (role === 'rep' && dept === 'sales') ? 'block' : 'none';
+      $('teleFields').style.display = (role === 'rep' && dept === 'telesales') ? 'block' : 'none';
+      $('leaderFields').style.display = role === 'leader' ? 'block' : 'none';
+    }
+
+    async function saveEntry() {
+      if (!settings) { toast(t('noDb'), true); return; } const empId = $('enEmp').value, date = $('enDate').value; if (!empId || !date) { toast(t('pickEmp'), true); return; } const emp = employees.find(e => e.id === empId); const num = id => $(id).value === '' ? null : +$(id).value;
+      let row = { employee_id: empId, entry_date: date, notes: $('enNotes').value || null };
+      if (emp.role === 'rep' && emp.department === 'sales') { row = { ...row, sales: num('rSales'), meetings: num('rMeetings'), deals: num('rDeals'), cycle_days: num('rCycle'), csat: num('rCsat'), crm_done: $('rCrm').checked }; }
+      else if (emp.role === 'rep') { row = { ...row, calls: num('tCalls'), cold_leads: num('tCold'), warm_leads: num('tWarm'), converted_leads: num('tConverted'), response_time: num('tResponse'), tele_crm_pct: num('tTeleCrm'), csat: num('rCsat') }; }
+      else { row = { ...row, team_sales: num('lTeamSales'), leader_meetings: num('lLeaderMeetings'), team_meetings: num('lTeamMeetings'), team_deals: num('lTeamDeals'), members_ok: num('lMemOk'), members_total: num('lMemTotal'), crm_status: $('lCrmStatus').value || null, initiative_status: $('lInitiative').value || null }; }
+      // upsert on same date
+      const existing = await getClient().from('entries').select('id').eq('employee_id', empId).eq('entry_date', date).maybeSingle();
+      if (existing.data) await api(c => c.from('entries').update(row).eq('id', existing.data.id));
+      else await api(c => c.from('entries').insert(row));
+      toast(t('saved'));
+      ['rSales', 'rMeetings', 'rDeals', 'tCalls', 'tCold', 'tWarm', 'tConverted', 'lTeamSales', 'lLeaderMeetings', 'lTeamMeetings', 'lTeamDeals', 'lMemOk'].forEach(id => $(id).value = 0);
+      ['rCycle', 'rCsat', 'tResponse', 'tTeleCrm'].forEach(id => $(id).value = '');
+      $('lCrmStatus').value = ''; $('lInitiative').value = ''; $('enNotes').value = ''; loadRecent();
+    }
+
+    async function saveEmployee() {
+      if (!$('empName').value.trim()) { toast(t('fillReq'), true); return; }
+      const payload = { name: $('empName').value.trim(), department: $('empDept').value, role: $('empRole').value, sales_target: +$('empSalesTarget').value || 0, meetings_target: +$('empMeetTarget').value || 0, calls_target: +$('empCallsTarget').value || 0, meetings_daily_target: +$('empMDaily').value || 0, cycle_target_days: $('empCycleTarget').value === '' ? null : +$('empCycleTarget').value, active: true };
+      const id = $('empId').value; await api(c => id ? c.from('employees').update(payload).eq('id', id) : c.from('employees').insert(payload)); toast(t('saved')); resetEmpForm(); loadEmployees();
+    }
+    function resetEmpForm() { $('empId').value = ''; $('empName').value = ''; $('empSalesTarget').value = 0; $('empMeetTarget').value = 0; $('empCallsTarget').value = 0; $('empMDaily').value = 0; $('empCycleTarget').value = ''; $('empFormH').textContent = t('empFormTitle'); }
+
+    // ------- DASHBOARD -------
+    async function loadDashboard() {
+      const now = new Date(); const mStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+      const sales = employees.filter(e => e.department === 'sales'), tele = employees.filter(e => e.department === 'telesales');
+      const reps = employees.filter(e => e.role === 'rep');
+      // load this month all entries
+      const [f, to] = monthRange(mStr); let entries = []; try { entries = await fetchEntries(f, to, null); } catch (e) { }
+      const totSales = sum(entries.map(e => e.sales || 0)) + sum(entries.map(e => e.team_sales || 0));
+      const totCalls = sum(entries.map(e => e.calls || 0));
+      const totMeetings = sum(entries.map(e => e.meetings || 0)) + sum(entries.map(e => e.team_meetings || 0));
+      const totDeals = sum(entries.map(e => e.deals || 0)) + sum(entries.map(e => e.team_deals || 0));
+      const csats = entries.map(e => e.csat).filter(v => v); const avgRating = csats.length ? sum(csats) / csats.length : 0;
+      const stats = [
+        { ic: 'bg', fa: 'fa-user', cls: '#1F4E79', val: employees.length, lbl: t('dashStaff') || 'الموظفون' },
+        { ic: 'bg', fa: 'fa-coins', cls: '#16a34a', val: fmtVal(totSales) + ' ر.س', lbl: t('revenue') },
+        { ic: 'bg', fa: 'fa-phone', cls: '#ED7D31', val: fmtVal(totCalls), lbl: t('calls') },
+        { ic: 'bg', fa: 'fa-handshake', cls: '#2563eb', val: fmtVal(totMeetings), lbl: t('meetings') },
+        { ic: 'bg', fa: 'fa-star', cls: '#d97706', val: avgRating ? avgRating.toFixed(1) + '/10' : '—', lbl: t('rating10') }
+      ];
+      $('dashStats').innerHTML = stats.map(s => `<div class="stat"><div class="ic" style="background:${s.cls}"><i class="fa ${s.fa}"></i></div><div><div class="val">${s.val}</div><div class="lbl">${s.lbl}</div></div></div>`).join('') || '';
+      // teams list
+      const teamHtml = (list, cls, label) => `<div style="margin-bottom:16px"><strong style="color:${cls === 'c-teal' ? '#0d9488' : '#b45309'}">${label} (${list.length})</strong><ul style="list-style:none;margin-top:8px">${list.map(e => `<li style="padding:7px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between"><span>${esc(e.name)}</span><span class="chip ${e.role === 'leader' ? 'c-gray' : 'c-blue'}">${e.role === 'leader' ? t('roleLeader') : t('roleRep')}</span></li>`).join('') || '<li style="color:var(--mut)">—</li>'}</ul></div>`;
+      $('dashTeams').innerHTML = teamHtml(sales, 'c-teal', t('deptSales')) + teamHtml(tele, 'c-amber', t('deptTele'));
+      // top performers this month
+      const byEmp = {}; entries.forEach(e => { (byEmp[e.employee_id] = byEmp[e.employee_id] || []).push(e); });
+      const res = Object.entries(byEmp).map(([eid, list]) => { const emp = employees.find(x => x.id === eid); if (!emp) return null; const rows = computeRows(emp, list); return { emp, total: sum(rows.map(r => r.points || 0)) }; }).filter(Boolean).sort((a, b) => b.total - a.total).slice(0, 6);
+      $('dashTop').innerHTML = res.length ? res.map((r, i) => `<div class="rank-tile"><div class="n" style="color:${i === 0 ? '#d97706' : i === 1 ? '#94a3b8' : i === 2 ? '#b45309' : '#1F4E79'}">${i + 1}</div><div class="who">${esc(r.emp.name)}</div><div class="r">${r.total} ${t('thPoints') || 'نقطة'}</div></div>`).join('') : `<div class="empty">${t('noData')}</div>`;
+      renderDashTrend(now.getFullYear());
+    }
+    function fmtVal(v) { return (+v || 0).toLocaleString(LANG === 'ar' ? 'ar-EG' : 'en-US', { maximumFractionDigits: 0 }); }
+    async function renderDashTrend(year) {
+      if (chart) chart.destroy();
+      const ctx = $('dashTrend'); const allPoints = [];
+      for (const emp of employees) {
+        const from = year + '-01-01', to = year + '-12-31'; const entries = await fetchEntries(from, to, emp.id);
+        const monthly = Array.from({ length: 12 }, () => []); entries.forEach(e => { monthly[+e.entry_date.slice(5, 7) - 1].push(e); });
+        const totals = monthly.map(l => { if (!l.length) return null; const rows = computeRows(emp, l); return sum(rows.map(r => r.points || 0)); });
+        allPoints.push({ name: emp.name, totals });
+      }
+      const labels = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+      const ds = employees.map(emp => { const p = allPoints.find(x => x.name === emp.name); return { label: emp.name, data: p.totals, tension: .35, borderWidth: 2, spanGaps: true, fill: false }; });
+      chart = new Chart(ctx, { type: 'line', data: { labels, datasets: ds }, options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Cairo' } } } }, scales: { y: { beginAtZero: true } } } });
+    }
+
+    // ------- TREND & RANK -------
+    async function renderTrend() {
+      if (!settings) { toast(t('noDb'), true); return; } const year = +$('anYear').value || new Date().getFullYear(); const empId = $('anEmp').value; if (!empId) { toast(t('pickEmp'), true); return; } const emp = employees.find(e => e.id === empId); const entries = await fetchEntries(year + '-01-01', year + '-12-31', empId);
+      const monthly = Array.from({ length: 12 }, () => []); entries.forEach(e => { monthly[+e.entry_date.slice(5, 7) - 1].push(e); });
+      const totals = monthly.map(l => { if (!l.length) return null; const rows = computeRows(emp, l); return sum(rows.map(r => r.points || 0)); });
+      if (chart) chart.destroy(); const ctx = $('trendChart');
+      chart = new Chart(ctx, { type: 'line', data: { labels: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'], datasets: [{ label: emp.name, data: totals, tension: .35, borderWidth: 3, pointBackgroundColor: totals.map(v => v === null ? '#cbd5e1' : ratingFor(v, emp.role, emp.department)[1] === 'c-green' ? '#16a34a' : ratingFor(v, emp.role, emp.department)[1] === 'c-blue' ? '#2563eb' : ratingFor(v, emp.role, emp.department)[1] === 'c-amber' ? '#d97706' : '#dc2626'), borderColor: '#0d9488', spanGaps: true }] }, options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.parsed.y} ${t('thPoints') || 'pts'}` } } }, scales: { y: { beginAtZero: true } } } });
+    }
+    async function renderRank() {
+      if (!settings) { toast(t('noDb'), true); return; } const mVal = $('rkMonth').value; if (!mVal) { toast(t('pickEmp'), true); return; } const [f, to] = monthRange(mVal); const entries = await fetchEntries(f, to, null);
+      const byEmp = {}; entries.forEach(e => { (byEmp[e.employee_id] = byEmp[e.employee_id] || []).push(e); });
+      const results = Object.entries(byEmp).map(([eid, list]) => { const emp = employees.find(x => x.id === eid); if (!emp) return null; const rows = computeRows(emp, list); return { emp, total: sum(rows.map(r => r.points || 0)), rating: ratingFor(sum(rows.map(r => r.points || 0)), emp.role, emp.department) }; }).filter(Boolean).sort((a, b) => b.total - a.total);
+      lastRankData = { month: mVal, results };
+      const mk = (title, list) => list.length ? `<h3 style="margin:14px 0 8px;color:var(--navy);font-size:14px;font-weight:800">${title}</h3><table><thead><tr><th>#</th><th>${t('thName')}</th><th>${t('thDept')}</th><th>${t('thPoints')}</th><th>${t('rRating') || 'التقييم'}</th></tr></thead><tbody>${list.map((r, i) => `<tr><td>${i + 1}</td><td style="font-weight:700">${esc(r.emp.name)}</td><td><span class="chip ${r.emp.department === 'sales' ? 'c-teal' : 'c-amber'}">${r.emp.department === 'sales' ? t('deptSales') : t('deptTele')}</span></td><td><b>${r.total}</b></td><td><span class="chip ${r.rating[1]}">${t(r.rating[0])}</span></td></tr>`).join('')}</tbody></table>` : '';
+      $('rankOut').innerHTML = mk(t('roleRep') + ' — ' + t('deptSales'), results.filter(r => r.emp.role === 'rep' && r.emp.department === 'sales')) +
+        mk(t('roleRep') + ' — ' + t('deptTele'), results.filter(r => r.emp.role === 'rep' && r.emp.department === 'telesales')) +
+        mk(`${t('roleLeader')} — ${t('deptSales')}`, results.filter(r => r.emp.role === 'leader' && r.emp.department === 'sales')) +
+        mk(`${t('roleLeader')} — ${t('deptTele')}`, results.filter(r => r.emp.role === 'leader' && r.emp.department === 'telesales') || `<div class="empty">${t('noData')}</div>`);
+      if (!results.length) $('rankOut').innerHTML = `<div class="empty">${t('noData')}</div>`;
+    }
+    function exportExcel() { if (!lastRankData || !lastRankData.results.length) { toast(t('noData'), true); return; } const hdr = ['#', 'Name الاسم', 'Dept القسم', 'Role الدور', 'Total Points النقاط', 'Rating التقييم', 'Month الشهر']; const aoa = [hdr, ...lastRankData.results.map((r, i) => [i + 1, r.emp.name, r.emp.department === 'telesales' ? 'TeleSales' : 'Sales', r.emp.role === 'rep' ? 'Rep' : 'Leader', r.total, I18N.en[r.rating[0]], lastRankData.month])]; const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Ranking'); XLSX.writeFile(wb, `Majaara_KPI_${lastRankData.month}.xlsx`); }
+    async function backupJson() { if (!settings) { toast(t('noDb'), true); return; } const emps = await getClient().from('employees').select('*'); const ents = await getClient().from('entries').select('*'); const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), employees: emps.data, entries: ents.data }, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'majaara_kpi_backup.json'; a.click(); }
+
+    // ------- NAV -------
+    function bindNav() { document.querySelectorAll('nav button').forEach(b => { b.addEventListener('click', () => { document.querySelectorAll('nav button').forEach(x => x.classList.remove('on')); b.classList.add('on'); document.querySelectorAll('section.tab').forEach(s => s.classList.remove('on')); $('tab-' + b.dataset.tab).classList.add('on'); if (b.dataset.tab === 'entry') loadRecent(); if (b.dataset.tab === 'dash') loadDashboard(); }); }); }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const now = new Date(); const mStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+      $('scMonth').value = mStr; $('rkMonth').value = mStr; $('enDate').value = now.toISOString().slice(0, 10); $('anYear').value = now.getFullYear();
+      applyLang(); bindNav(); showEntryFields();
+      $('langBtn').addEventListener('click', () => { LANG = LANG === 'ar' ? 'en' : 'ar'; localStorage.setItem('majaara_lang', LANG); applyLang(); fillEmpSelects(); renderEmployees(); if (settings) { loadRecent(); loadDashboard(); } $('scResult').style.display = 'none'; $('rankOut').innerHTML = ''; });
+      $('settingsBtn').addEventListener('click', () => { $('setUrl').value = settings?.url || ''; $('setKey').value = settings?.key || ''; $('modalBg').classList.add('on'); });
+      $('closeConn').addEventListener('click', () => $('modalBg').classList.remove('on'));
+      $('testConn').addEventListener('click', async () => { try { const url = $('setUrl').value.trim(); await fetch(url.replace(/\/$/, '') + '/auth/v1/health'); toast(t('connOk')); } catch (e) { toast(t('connFail') + ': ' + (e.message || ''), true); } });
+      $('saveConn').addEventListener('click', async () => { settings = { url: $('setUrl').value.trim(), key: $('setKey').value.trim() }; localStorage.setItem('majaara_db', JSON.stringify(settings)); sbClient = null; session = null; $('modalBg').classList.remove('on'); toast(t('saved')); restoreSession(); });
+      $('loginBtn').addEventListener('click', doLogin);
+      $('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+      $('logoutBtn').addEventListener('click', doLogout);
+      $('scGo').addEventListener('click', renderScorecard);
+      $('saveEntry').addEventListener('click', saveEntry);
+      $('enEmp').addEventListener('change', showEntryFields);
+      $('saveEmp').addEventListener('click', saveEmployee); $('resetEmp').addEventListener('click', resetEmpForm);
+      $('anGo').addEventListener('click', renderTrend); $('rkGo').addEventListener('click', renderRank);
+      $('exportXlsx').addEventListener('click', exportExcel); $('backupJson').addEventListener('click', backupJson);
+      restoreSession();
+    });
+  </script>
+</body>
+
+</html>
