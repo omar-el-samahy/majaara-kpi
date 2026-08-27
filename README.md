@@ -19,11 +19,17 @@ Data lives in a **Supabase cloud database**, so daily entries are permanent and 
 
 | File | Purpose |
 |---|---|
-| `index.html` | The full web dashboard (open in any browser / host on Pages) |
-| `supabase_setup_full.sql` | **Use this** — creates tables with open (anon) RLS access |
+| `index.html` | **Open-access** dashboard (works immediately with the anon key, no login) |
+| `index_auth.html` | **Login + signup** version (requires Supabase Auth; protected data) |
+| `supabase_setup_full.sql` | Tables with **open (anon)** RLS — use with `index.html` |
+| `supabase_setup_auth.sql` | Tables with **authenticated-only** RLS — use with `index_auth.html` |
 | `supabase_setup.sql` | Old Sales-only reference schema (superseded) |
 | `Webapp_Usage_Guide.docx` | Arabic usage guide for the web app |
 | `KPI_Scorecard.xlsx` / `tools/gen_excel.py` | Legacy Excel reference (optional) |
+
+> **Two versions.** Pick one:
+> - **No login** → use `index.html` + `supabase_setup_full.sql`.
+> - **With login** → use `index_auth.html` + `supabase_setup_auth.sql`.
 
 ---
 
@@ -33,10 +39,18 @@ Data lives in a **Supabase cloud database**, so daily entries are permanent and 
 1. Go to [supabase.com](https://supabase.com) → **Sign up** (free).
 2. **New project** → name `majaara-kpi`, set a password, choose a region → **Create**. Wait ~2 min.
 
-### 2. Create the tables
-1. Left sidebar → **SQL Editor** → **New query**.
-2. Open `supabase_setup_full.sql`, copy **all**, paste, **Run**. Should show "Success".
-3. This creates `employees` + `entries` with open (anon) RLS access.
+### 2. Create the tables — pick your version
+Use the SQL that matches the dashboard version you chose:
+
+- **No login (`index.html`)** → run **`supabase_setup_full.sql`** (open anon access).
+- **With login (`index_auth.html`)** → run **`supabase_setup_auth.sql`** (authenticated-only access).
+
+Either way: **SQL Editor** → **New query** → paste contents → **Run** → "Success".
+
+**If you have the login version, you must also:**
+1. **Authentication → Providers** → enable **Email**. To keep it controlled, turn **OFF** "Allow new users to sign up" (then add accounts yourself from the dashboard), or leave it ON if you want self-signup.
+2. **Authentication → Users** → **Add user** to create accounts (or let team members sign up via the app).
+3. Because email confirmation is on by default, new users must click the confirmation email before their first login.
 
 ### 3. Get your credentials
 1. **Project Settings** (gear) → **API**.
@@ -47,7 +61,7 @@ Data lives in a **Supabase cloud database**, so daily entries are permanent and 
 
 ## Deploy for free on GitHub Pages
 
-1. Put `index.html` (plus the `.sql`/README/docs) in a GitHub repo. E.g. from this folder:
+1. Put your files (e.g. `index.html` **or** `index_auth.html`, plus the `.sql`s/docs) in a GitHub repo:
    ```
    git init
    git add .
@@ -56,16 +70,15 @@ Data lives in a **Supabase cloud database**, so daily entries are permanent and 
    git remote add origin https://github.com/<you>/majaara-kpi.git
    git push -u origin main
    ```
-   (or create the repo at github.com first and push).
 2. On GitHub: repo → **Settings** → **Pages** → Source: **Deploy from a branch** → branch `main`, folder `/ (root)` → **Save**.
-3. Wait ~1 minute, then open `https://<you>.github.io/majaara-kpi/`.
+3. Your site: `https://<you>.github.io/majaara-kpi/` → if you named the auth version differently (e.g. `index_auth.html`), it's at `.../index_auth.html`.
 
-> Free GitHub Pages sites are **public** — anyone who finds the URL and has the anon key could read/edit the data. For a low-sensitivity internal tool this is acceptable. If that's a concern, switch the RLS policies in `supabase_setup_full.sql` to `authenticated` and add login instead (see the Security note at the bottom).
+> Free GitHub Pages sites are **public**. With `index.html` (open access) anyone with the URL + anon key could read/edit data — fine for low-sensitivity/demo. With `index_auth.html` the data is protected because the RLS requires login.
 
 ### First launch in the browser
-1. Open the site (or double-click `index.html` locally).
+1. Open the site (or double-click the HTML file locally).
 2. **Connect Database** dialog → paste **Project URL** + **anon key** → **Test** → **Save**.
-3. The dashboard loads directly.
+3. `index.html` → dashboard loads directly. `index_auth.html` → **sign in** (or sign up) appears; log in to see data.
 
 ---
 
@@ -115,15 +128,11 @@ Rating bands differ per department/role (`ratingFor` in `index.html`); ambiguous
 
 ## Security note
 
-This version uses **open anon access** — the app reads/writes Supabase directly with the public anon key and there is **no login**. That is the simplest option and works fine when:
+Two versions ship in this repo:
 
-- The data is **low sensitivity** (or a demo), and
-- You trust that only team members will find/open the URL and key.
+- **`index.html` — open anon access.** Reads/writes Supabase directly with the public anon key; **no login**. Simplest option, fine when the data is low sensitivity/demo and you trust only team members will open the URL.
+- **`index_auth.html` — login + signup.** Users must sign in (Supabase Auth). Data is locked via `supabase_setup_auth.sql` (RLS `to authenticated`), so public visitors with the anon key get nothing. Email confirmation is on by default in Supabase.
 
-If you need to restrict who can see the data, switch the RLS policies in `supabase_setup_full.sql` from `to anon` to `to authenticated`, then:
-
-1. Enable Supabase Auth (Authentication → Providers → Email on; turn off self sign-up).
-2. Create user accounts in Authentication → Users.
-3. Add a login (email/password) form to the app (the app was originally built with this; ask to re-enable it).
+If you switch versions, re-run the matching SQL file (both drop the old policies, so re-running replaces them safely).
 
 Do **not** use the `service_role` key in the app — it bypasses all RLS.
